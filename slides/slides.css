@@ -118,7 +118,7 @@ p {
 }
 .toc-list li {
   display: grid;
-  grid-template-columns: 196px minmax(0, 1fr);
+  grid-template-columns: 224px minmax(0, 1fr);
   gap: 28px;
   align-items: baseline;
   padding: 20px 0;
