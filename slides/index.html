@@ -92,7 +92,7 @@
             <line x1="576" y1="16" x2="576" y2="430" stroke="#d9dfda" stroke-width="1.5"/>
 
             <!-- 우측: 데스크톱 에이전트 -->
-            <text x="632" y="30" class="t-title">데스크톱 에이전트 (Claude · ChatGPT 앱)</text>
+            <text x="632" y="30" class="t-title">데스크톱 에이전트 (Claude·Codex·Antigravity)</text>
             <line x1="632" y1="46" x2="1152" y2="46" stroke="#a1b61c" stroke-width="3"/>
 
             <rect x="742" y="76" width="300" height="58" fill="#ffffff" stroke="#101d14" stroke-width="1.5"/>
@@ -120,7 +120,7 @@
             <!-- 하단 3노드 -->
             <rect x="616" y="338" width="168" height="86" fill="#ffffff" stroke="#101d14" stroke-width="1.5"/>
             <text x="700" y="374" text-anchor="middle" class="t-sub">사업 폴더</text>
-            <text x="700" y="402" text-anchor="middle" class="t-muted">raw/ · wiki/</text>
+            <text x="700" y="402" text-anchor="middle" class="t-muted" style="font-size:15.5px">raw/·wiki/·outputs/</text>
 
             <rect x="800" y="338" width="168" height="86" fill="#ffffff" stroke="#101d14" stroke-width="1.5"/>
             <text x="884" y="374" text-anchor="middle" class="t-sub">로컬 도구</text>
@@ -452,7 +452,7 @@
             <!-- 좌측 데스크톱 앱 -->
             <rect x="0" y="68" width="256" height="184" fill="#ffffff" stroke="#101d14" stroke-width="1.5"/>
             <text x="128" y="122" text-anchor="middle" class="t-title">데스크톱 앱</text>
-            <text x="128" y="158" text-anchor="middle" class="t-sub">Claude · ChatGPT</text>
+            <text x="128" y="158" text-anchor="middle" class="t-sub" style="font-size:17px">Claude·Codex·Antigravity</text>
             <text x="128" y="196" text-anchor="middle" class="t-muted">커넥터 URL 1줄 등록</text>
             <text x="128" y="224" text-anchor="middle" class="t-muted">설치 · 토큰 불필요</text>
 
@@ -504,7 +504,7 @@
             </button>
           </div>
         </div>
-        <footer><span>출처: github.com/amnotyoung/koica-reg-mcp (비공식 참조 도구 · 시연 영상은 실제 산출물 기반 이해용 렌더링)</span><span>11</span></footer>
+        <footer><span>출처: github.com/amnotyoung/koica-reg-mcp (비공식) · 시연 영상: 실제 산출물 기반 이해용 렌더링</span><span>11</span></footer>
         <aside class="notes">기관 규정은 매번 PDF를 폴더에 넣지 않아도 됩니다. 데스크톱 앱의 커넥터 설정에 원격 MCP URL을 한 번 등록해 두면, 에이전트가 필요할 때 직접 최신 조문을 검색하고 인용 환각까지 검증합니다.</aside>
       </section>
 
@@ -513,12 +513,12 @@
         <h1 id="title-11">실습 1-2: Tiro 현장 협의 기록 및 적재</h1>
         <div class="content">
           <ol class="steps">
-            <li>Tiro 실행 후 커스텀 단어장에 가상 사업명·주요 기관명 입력</li>
-            <li>강사의 2분 현장 협의 구두 브리핑 실시간 녹음</li>
+            <li>Tiro 실행 후 커스텀 단어장에 사업명·주요 기관명(KOICA·벤째 등) 입력</li>
+            <li>2분 현장 협의 브리핑(영어·베트남어 혼합) 실시간 녹음 및 번역</li>
             <li>생성된 요약·결정사항·할 일 항목 검토 및 오타 보정</li>
-            <li><code>project/raw/2026-12-03_현장협의.md</code>로 저장</li>
+            <li><code>incoming_for_step2/2026-12-03_현장협의.md</code>로 저장 (실습 2-2 투입 대기)</li>
           </ol>
-          <p class="completion"><span>완료 결과</span>현장 협의 내용이 구조화된 Markdown 회의록으로 <code>raw/</code>에 저장</p>
+          <p class="completion"><span>완료 결과</span>현장 협의 내용이 구조화된 Markdown 회의록으로 저장 완료</p>
         </div>
         <footer><span>출처: tiro.ooo</span><span>12</span></footer>
         <aside class="notes">5번째 데이터풀인 현장 기록입니다. 지금부터 제가 2분간 현지 파트너와의 긴급 협의 상황을 구두로 브리핑하겠습니다. 이 안에는 기존 사업계획서의 일정·예산과 충돌하는 변경사항이 숨어 있습니다. Tiro로 받아 적고 저장해 주세요.</aside>
@@ -680,7 +680,7 @@
         <h1 id="title-15">실습 2-1: raw/ 원천으로 LLM Wiki 자동 구축</h1>
         <div class="content">
           <ol class="steps">
-            <li>배포된 실습 팩(HWPX·PDF·회의록 원본)을 분류 없이 <code>project/raw/</code> 한 폴더에 배치</li>
+            <li>배포된 실습 팩의 <code>raw/</code> 폴더(실제 KOICA HWP·기준선 MD) 확인</li>
             <li>데스크톱 앱에서 "<code>raw/</code> 자료들로 LLM Wiki 구축해 줘" 자연어 지시</li>
             <li><code>wiki/index.md</code>·<code>log.md</code> 확인 후 Obsidian 그래프 뷰로 지식 연결 탐색</li>
           </ol>
