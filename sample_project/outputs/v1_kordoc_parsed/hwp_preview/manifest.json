@@ -1,0 +1,28 @@
+{
+  "plan": {
+    "pages": 7,
+    "files": [
+      "../outputs/v1_kordoc_parsed/hwp_preview/plan/page-1.svg",
+      "../outputs/v1_kordoc_parsed/hwp_preview/plan/page-2.svg",
+      "../outputs/v1_kordoc_parsed/hwp_preview/plan/page-3.svg",
+      "../outputs/v1_kordoc_parsed/hwp_preview/plan/page-4.svg",
+      "../outputs/v1_kordoc_parsed/hwp_preview/plan/page-5.svg",
+      "../outputs/v1_kordoc_parsed/hwp_preview/plan/page-6.svg",
+      "../outputs/v1_kordoc_parsed/hwp_preview/plan/page-7.svg"
+    ]
+  },
+  "review": {
+    "pages": 2,
+    "files": [
+      "../outputs/v1_kordoc_parsed/hwp_preview/review/page-1.svg",
+      "../outputs/v1_kordoc_parsed/hwp_preview/review/page-2.svg"
+    ]
+  },
+  "change": {
+    "pages": 2,
+    "files": [
+      "../outputs/v1_kordoc_parsed/hwp_preview/change/page-1.svg",
+      "../outputs/v1_kordoc_parsed/hwp_preview/change/page-2.svg"
+    ]
+  }
+}
