@@ -1,0 +1,40 @@
+{
+  "mode": "report",
+  "packageCheck": {
+    "removed": [
+      "META-INF/rhwp-hwp5-origin"
+    ],
+    "remainingEntriesByteIdentical": true,
+    "sha256": "4e4f60e66496beeb2bc95c8148767db020b816798a84e3f5b45907a03f5dd5ad"
+  },
+  "styleSource": {
+    "repository": "amnotyoung/koica-quickpanel",
+    "revision": "ec30c70",
+    "files": [
+      "src/koica_quickpanel/features/koica_format.py",
+      "src/koica_quickpanel/services/user_content.py",
+      "blocks_hwp/보고서 제목 상자.hwp",
+      "blocks_hwp/번호 제목 표.hwp",
+      "blocks_hwp/핵심요지 상자.hwp"
+    ],
+    "verified": "2026-11-02, Hancom 13.0.0.4132; blank templates only"
+  },
+  "engine": "@rhwp/core 0.8.6",
+  "pagesBefore": 2,
+  "pagesAfter": 2,
+  "textEqual": true,
+  "formatEqual": true,
+  "contentLoss": 0,
+  "paginationPasses": 6,
+  "bodyOverflow": 0,
+  "paragraphs": 9,
+  "nativeTables": 7,
+  "dataTables": 1,
+  "tableStyle": "amnotyoung/koica-quickpanel 459b440 blocks_hwp/구분표.hwp",
+  "pageNumbers": false,
+  "font": "휴먼명조 13pt; 주석 12pt; 제목 HY헤드라인M 21pt; 장 제목 HY헤드라인M 13pt",
+  "widthPercent": 100,
+  "lineSpacingPercent": 160,
+  "hancomVerified": false,
+  "warnings": []
+}

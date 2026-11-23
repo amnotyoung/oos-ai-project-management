@@ -1,0 +1,48 @@
+{
+  "engine": "@rhwp/core 0.8.6",
+  "title": "베트남 메콩델타 녹색순환경제 지원 프로그램 12월 현장협의 및 교차 점검 결과보고",
+  "titleIncluded": true,
+  "packageCheck": {
+    "removed": [
+      "META-INF/rhwp-hwp5-origin"
+    ],
+    "remainingEntriesByteIdentical": true,
+    "sha256": "a60a8f3a9a0306466fed2d7ee62abfc48db6ba137aadf742563eadccb487db42"
+  },
+  "paragraphs": 30,
+  "tables": 1,
+  "tableStyle": "amnotyoung/koica-quickpanel 459b440 blocks_hwp/구분표.hwp",
+  "pagesBefore": 3,
+  "pagesAfter": 2,
+  "textEqual": true,
+  "formatEqual": true,
+  "contentLoss": {
+    "schemaVersion": 1,
+    "outputFormat": "hwpx",
+    "count": 0,
+    "losses": []
+  },
+  "pageCountEqual": false,
+  "warnings": [
+    "rhwp 저장 전 3쪽 → HWPX 재열기 2쪽. 재열기 미리보기의 줄바꿈·쪽 나눔을 확인하세요."
+  ],
+  "pageUnits": {
+    "width": 59528,
+    "height": 84189,
+    "marginTop": 8504,
+    "marginLeft": 5669,
+    "marginRight": 4252,
+    "marginBottom": 4252,
+    "marginHeader": 0,
+    "marginFooter": 0,
+    "marginGutter": 0,
+    "landscape": false,
+    "binding": 0
+  },
+  "font": "돋움",
+  "bodyPt": 12,
+  "widthPercent": 95,
+  "lineSpacingPercent": 160,
+  "validationScope": "rhwp 재열기·텍스트·서식 속성 검사. 한컴 호환성 및 시각적 동일성 검사는 별도.",
+  "previewNote": "SVG는 rhwp Node 레이아웃이며, 표시 환경에 돋움이 없으면 대체 글꼴이 사용될 수 있음."
+}
