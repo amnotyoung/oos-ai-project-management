@@ -205,6 +205,50 @@ p {
   color: var(--text-muted);
 }
 
+/* 도식 (ANY 직선 기하학 SVG) */
+.diagram {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto 24px;
+}
+.diagram.solo {
+  margin-bottom: 0;
+}
+.diagram text {
+  font-family: var(--font-sans);
+  fill: var(--any-forest);
+}
+.diagram .t-title { font-size: 24px; font-weight: 700; }
+.diagram .t-sub { font-size: 20px; font-weight: 500; }
+.diagram .t-muted { font-size: 19px; font-weight: 400; fill: var(--text-muted); }
+.diagram .t-mono { font-family: var(--font-mono); font-size: 19px; font-weight: 500; }
+
+.sub-points {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.sub-points li {
+  position: relative;
+  padding-left: 20px;
+  font-size: 24px;
+  line-height: 1.4;
+}
+.sub-points li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.52em;
+  width: 8px;
+  height: 8px;
+  background: var(--any-lime);
+  border: 1px solid var(--any-forest);
+}
+
 /* 비교 */
 .compare-grid {
   display: grid;
@@ -477,9 +521,9 @@ button[aria-pressed="true"] {
   h1 { font-size: 32px; }
   .slide[data-layout="section"] h1 { font-size: 36px; }
   .content { min-height: 220px; }
-  .compare-grid, .process, .process.cols-3, .code-layout {
+  .compare-grid, .process, .process.cols-3, .code-layout, .sub-points {
     grid-template-columns: 1fr;
-    gap: 28px;
+    gap: 24px;
   }
   .process li::after { display: none; }
   .table-wrap { overflow-x: auto; }
