@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#ffffff"/>
+  <rect x="0" y="0" width="640" height="8" fill="#a1b61c"/>
+  <rect x="28" y="28" width="584" height="246" fill="#f7f9f7" stroke="#d9dfda" stroke-width="1.5"/>
+  <rect x="284" y="115" width="72" height="72" fill="#101d14"/>
+  <polygon points="311,134 311,168 340,151" fill="#a1b61c"/>
+  <text x="320" y="224" text-anchor="middle" font-family="Pretendard, Noto Sans KR, sans-serif" font-size="22" font-weight="700" fill="#101d14">koica-reg-mcp 규정 조회</text>
+  <text x="320" y="254" text-anchor="middle" font-family="Pretendard, Noto Sans KR, sans-serif" font-size="16" fill="#566151">현행 규정 149개 검색 · verify_citation</text>
+  <rect x="28" y="294" width="584" height="42" fill="#101d14"/>
+  <text x="46" y="321" font-family="Pretendard, Noto Sans KR, sans-serif" font-size="17" font-weight="500" fill="#ffffff">시연 영상 · 클릭 시 확대 재생</text>
+  <text x="594" y="321" text-anchor="end" font-family="SFMono-Regular, Consolas, monospace" font-size="16" fill="#a1b61c">00:45</text>
+</svg>
