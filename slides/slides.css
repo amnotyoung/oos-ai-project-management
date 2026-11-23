@@ -372,14 +372,30 @@ p {
 .video-modal-actions {
   display: flex;
   gap: 10px;
+  align-items: center;
 }
-.video-modal-actions button {
+.video-modal-actions button,
+.video-modal-actions a.video-artifact-link {
   background: var(--any-forest);
   color: var(--any-white);
   border: 1px solid var(--any-muted-on-dark);
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.video-modal-actions a.video-artifact-link {
+  background: var(--any-lime);
+  color: var(--any-forest);
+  border-color: var(--any-lime);
+  font-weight: 700;
 }
 .video-modal-actions button:hover {
   border-color: var(--any-lime);
+}
+.video-modal-actions a.video-artifact-link:hover {
+  opacity: 0.9;
 }
 .video-stage {
   position: relative;
