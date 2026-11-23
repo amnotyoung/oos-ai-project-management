@@ -369,9 +369,7 @@
               <li>수집 원문은 변환 없이 <code>raw/</code>에 그대로 보관</li>
             </ul>
             <button type="button" class="video-thumb" data-video-src="videos/demo_01_aside_open_go_kr.mp4" data-video-vtt="videos/demo_01_aside_open_go_kr.vtt" data-video-poster="videos/demo_01_poster.svg" data-video-title="시연 1 · Aside 브라우저로 KOICA 공개 원문 수집" aria-label="시연 1 영상 확대 재생">
-              <video muted playsinline preload="metadata" poster="videos/demo_01_poster.svg">
-                <source src="videos/demo_01_aside_open_go_kr.mp4" type="video/mp4">
-              </video>
+              <img src="videos/demo_01_poster.svg" alt="시연 1 정지화면">
             </button>
           </div>
         </div>
@@ -502,9 +500,7 @@
               <li>예시: "총사업비 변경 기준 찾아 인용 검증해 줘"</li>
             </ul>
             <button type="button" class="video-thumb" data-video-src="videos/demo_02_koica_reg_mcp.mp4" data-video-poster="videos/demo_02_poster.png" data-video-title="시연 2 · koica-reg-mcp 현행 규정 조회 및 인용 검증" data-video-notice="실제 실행 산출물 기반 이해용 렌더링 영상" aria-label="시연 2 영상 확대 재생">
-              <video muted playsinline preload="metadata" poster="videos/demo_02_poster.png">
-                <source src="videos/demo_02_koica_reg_mcp.mp4" type="video/mp4">
-              </video>
+              <img src="videos/demo_02_poster.png" alt="시연 2 정지화면">
             </button>
           </div>
         </div>
@@ -691,9 +687,7 @@
           <div class="bottom-with-video exercise-footer-row">
             <p class="completion"><span>완료 결과</span>Obsidian 그래프로 탐색 가능한 사업 <code>wiki/</code> 초기 구축</p>
             <button type="button" class="video-thumb" data-video-src="videos/demo_03_llm_wiki_build.mp4" data-video-poster="videos/demo_03_poster.png" data-video-title="시연 3 · LLM Wiki 자동 구축 및 Obsidian 지식 그래프 탐색" data-video-notice="실제 실행 산출물 기반 이해용 렌더링 영상" aria-label="시연 3 영상 확대 재생">
-              <video muted playsinline preload="metadata" poster="videos/demo_03_poster.png">
-                <source src="videos/demo_03_llm_wiki_build.mp4" type="video/mp4">
-              </video>
+              <img src="videos/demo_03_poster.png" alt="시연 3 정지화면">
             </button>
           </div>
         </div>
@@ -714,9 +708,7 @@
           <div class="bottom-with-video exercise-footer-row">
             <p class="completion"><span>완료 결과</span>충돌·규정 검토·미결 과제가 표로 정리된 브리핑 확보</p>
             <button type="button" class="video-thumb" data-video-src="videos/demo_04_llm_wiki_lint.mp4" data-video-poster="videos/demo_04_poster.png" data-video-title="시연 4 · 신규 회의록 반영 및 다중 근거 교차 lint" data-video-notice="실제 실행 산출물 기반 이해용 렌더링 영상" aria-label="시연 4 영상 확대 재생">
-              <video muted playsinline preload="metadata" poster="videos/demo_04_poster.png">
-                <source src="videos/demo_04_llm_wiki_lint.mp4" type="video/mp4">
-              </video>
+              <img src="videos/demo_04_poster.png" alt="시연 4 정지화면">
             </button>
           </div>
         </div>
@@ -878,9 +870,7 @@
               </ul>
             </div>
             <button type="button" class="video-thumb" data-video-src="videos/demo_05_koica_approval_draft.mp4" data-video-poster="videos/demo_05_poster.png" data-video-title="시연 5 · koica-approval-draft 결재본문·붙임 HWPX 생성 및 검증" data-video-notice="실제 생성 HWPX·미리보기 기반 이해용 렌더링 영상" aria-label="시연 5 영상 확대 재생">
-              <video muted playsinline preload="metadata" poster="videos/demo_05_poster.png">
-                <source src="videos/demo_05_koica_approval_draft.mp4" type="video/mp4">
-              </video>
+              <img src="videos/demo_05_poster.png" alt="시연 5 정지화면">
             </button>
           </div>
         </div>
@@ -1054,13 +1044,19 @@
         videoModalNotice.hidden = !notice;
         videoMissing.hidden = true;
         videoMissingPath.textContent = `slides/${src}`;
+
+        modalVideo.onerror = null;
+        modalVideo.oncanplay = null;
+        modalVideo.onloadeddata = null;
         modalVideo.pause();
+        modalVideo.removeAttribute('src');
         modalVideo.innerHTML = '';
+        modalVideo.muted = true;
+        modalVideo.playsInline = true;
+        modalVideo.autoplay = true;
         modalVideo.poster = poster;
-        const sourceEl = document.createElement('source');
-        sourceEl.src = src;
-        sourceEl.type = 'video/mp4';
-        modalVideo.appendChild(sourceEl);
+        modalVideo.src = src;
+
         if (vtt) {
           const trackEl = document.createElement('track');
           trackEl.kind = 'captions';
@@ -1070,13 +1066,23 @@
           trackEl.default = true;
           modalVideo.appendChild(trackEl);
         }
+
         modalVideo.onerror = () => { videoMissing.hidden = false; };
-        sourceEl.onerror = () => { videoMissing.hidden = false; };
         modalVideo.onloadeddata = () => { videoMissing.hidden = true; };
-        modalVideo.load();
+        modalVideo.oncanplay = () => {
+          videoMissing.hidden = true;
+          if (!videoModal.hidden && modalVideo.paused) {
+            modalVideo.play().catch(() => {});
+          }
+        };
+
         videoModal.hidden = false;
-        videoModal.requestFullscreen?.().catch(() => {});
+        modalVideo.load();
         modalVideo.play().catch(() => {});
+        const reqFs = videoModal.requestFullscreen || videoModal.webkitRequestFullscreen;
+        if (reqFs) {
+          try { Promise.resolve(reqFs.call(videoModal)).catch(() => {}); } catch (_) {}
+        }
       }
 
       function closeVideo() {
