@@ -352,9 +352,21 @@ p {
   margin-bottom: 14px;
   color: var(--any-white);
 }
+.video-modal-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  min-width: 0;
+}
 .video-modal-title {
   font-size: 20px;
   font-weight: 600;
+}
+.video-modal-notice {
+  font-size: 14px;
+  color: var(--any-muted-on-dark);
+  padding-left: 12px;
+  border-left: 2px solid var(--any-lime);
 }
 .video-modal-actions {
   display: flex;
