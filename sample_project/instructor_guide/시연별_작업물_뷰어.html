@@ -507,10 +507,24 @@ function renderMarkdown(md, enableWikilinks = false) {
   let inList = false;
   let inTable = false;
   let inCode = false;
+  let inHtmlTable = false;
   let codeBuf = [];
+
+  function sanitizeTableHtml(raw) {
+    // Allow only safe table structure tags & <br>, escape everything else
+    return raw.replace(/<[^>]+>/g, tag => {
+      if (/^<\/?(?:table|thead|tbody|tfoot|tr|br)\s*\/?>$/i.test(tag)) return tag;
+      const m = tag.match(/^<(\/?)(th|td)((?:\s+(?:rowspan|colspan)="?\d+"?)*)\s*>$/i);
+      if (m) return `<${m[1]}${m[2].toLowerCase()}${m[3] || ""}>`;
+      return esc(tag);
+    });
+  }
 
   function fmtInline(txt) {
     let s = esc(txt);
+    s = s.replace(/&lt;br\s*\/?&gt;/gi, "<br>");
+    s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => `<span class="badge badge-muted">이미지: ${src}</span>`);
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, (_, label) => `<strong>${label}</strong>`);
     s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     if (enableWikilinks) {
@@ -537,6 +551,20 @@ function renderMarkdown(md, enableWikilinks = false) {
       continue;
     }
     if (inCode) { codeBuf.push(line); continue; }
+
+    // Pass through kordoc HTML <table> blocks (merged cells with rowspan/colspan)
+    if (!inHtmlTable && /^\s*<table\b/i.test(line)) {
+      closeList(); closeTable();
+      inHtmlTable = true;
+      out.push(sanitizeTableHtml(line));
+      if (/<\/table>/i.test(line)) inHtmlTable = false;
+      continue;
+    }
+    if (inHtmlTable) {
+      out.push(sanitizeTableHtml(line));
+      if (/<\/table>/i.test(line)) inHtmlTable = false;
+      continue;
+    }
 
     if (line.trim().startsWith("|") && line.trim().endsWith("|")) {
       closeList();
