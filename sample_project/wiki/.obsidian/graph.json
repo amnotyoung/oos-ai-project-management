@@ -9,15 +9,24 @@
   "colorGroups": [
     {
       "query": "file:index OR file:lint-report",
-      "color": { "a": 1, "rgb": 10597916 }
+      "color": {
+        "a": 1,
+        "rgb": 10597916
+      }
     },
     {
       "query": "file:risks-issues OR file:action-items",
-      "color": { "a": 1, "rgb": 14835252 }
+      "color": {
+        "a": 1,
+        "rgb": 14835252
+      }
     },
     {
       "query": "path:sources",
-      "color": { "a": 1, "rgb": 5661009 }
+      "color": {
+        "a": 1,
+        "rgb": 5661009
+      }
     }
   ],
   "collapse-display": false,
