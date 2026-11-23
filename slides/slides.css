@@ -106,10 +106,14 @@ p {
   font-weight: 400;
   margin-top: 10px;
 }
-.cover-logo {
+.cover-logo-link {
   position: absolute;
   left: 48px;
   bottom: 24px;
+  display: block;
+  line-height: 0;
+}
+.cover-logo {
   width: 116px;
   height: 116px;
   object-fit: contain;
@@ -710,7 +714,7 @@ button[aria-pressed="true"] {
     border-bottom: 1px solid var(--line);
   }
   .slide[data-layout="cover"] h1 { font-size: 40px; }
-  .cover-logo { position: static; margin-top: 32px; }
+  .cover-logo-link { position: static; margin-top: 32px; }
   h1 { font-size: 32px; }
   .slide[data-layout="section"] h1 { font-size: 36px; }
   .content { min-height: 220px; }
