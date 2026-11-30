@@ -594,6 +594,10 @@
     return (s || '').normalize('NFC').replace(/\\/g, '/').replace(/^\/+/, '');
   }
 
+  function normText(s) {
+    return (s || '').normalize('NFC');
+  }
+
   function stripExt(p) {
     return p.replace(/\.md$/i, '');
   }
@@ -614,8 +618,8 @@
     const low = path.toLowerCase();
     const base = stripExt(basename(low));
     if (low.startsWith('sources/') || low.includes('/sources/')) return 'source';
-    if (base === 'index' || base === 'log' || base.startsWith('lint-report') || base.includes('lint')) return 'hub';
-    if (base.includes('risk') || base.includes('issue') || base.includes('action')) return 'risk';
+    if (base === 'index' || base === 'log' || base.startsWith('lint-report') || base.includes('lint') || base === '운영규칙') return 'hub';
+    if (low.startsWith('issues/') || low.includes('/issues/') || base.includes('risk') || base.includes('issue') || base.includes('action')) return 'risk';
     return 'core';
   }
 
@@ -696,24 +700,75 @@
       addBaseLookup(basename(path), id);
     }
 
-    function resolveTarget(rawTarget) {
-      let clean = norm(rawTarget).trim();
-      // Remove alias |... and heading #...
-      const pipeIdx = clean.indexOf('|');
-      if (pipeIdx !== -1) clean = clean.slice(0, pipeIdx).trim();
+    const rootFolderBase = norm(basename(sourceName || 'wiki')).toLowerCase();
+
+    function splitWikiAlias(raw) {
+      // Handle both [[target|alias]] and Markdown-table-escaped [[target\|alias]]
+      const s = normText(raw);
+      const m = s.match(/^(.*?)\\?\|(.*)$/s);
+      if (!m) return { targetPart: s.trim(), alias: '' };
+      return { targetPart: m[1].trim(), alias: m[2].trim() };
+    }
+
+    function resolveRelativePath(fromPath, relHref) {
+      let decoded = relHref;
+      try { decoded = decodeURIComponent(relHref); } catch (_) {}
+      const cleanHref = norm(decoded).trim();
+      const baseParts = fromPath ? norm(fromPath).split('/').slice(0, -1) : [];
+      const parts = cleanHref.startsWith('/') ? [] : [...baseParts];
+      let escapedRoot = false;
+      for (const seg of cleanHref.split('/')) {
+        if (!seg || seg === '.') continue;
+        if (seg === '..') {
+          if (parts.length === 0) escapedRoot = true;
+          else parts.pop();
+        } else {
+          parts.push(seg);
+        }
+      }
+      return { joined: parts.join('/'), escapedRoot };
+    }
+
+    function resolveTarget(rawTarget, fromPath = '') {
+      const { targetPart } = splitWikiAlias(rawTarget);
+      let clean = norm(targetPart).replace(/\/+$/, '');
       const hashIdx = clean.indexOf('#');
       let section = '';
       if (hashIdx !== -1) {
         section = clean.slice(hashIdx + 1).trim();
-        clean = clean.slice(0, hashIdx).trim();
+        clean = clean.slice(0, hashIdx).trim().replace(/\/+$/, '');
       }
       if (!clean) return { id: null, clean: '', section };
-      const low = clean.toLowerCase();
-      const id = lookupByPath.get(low)
-        || lookupByPath.get(stripExt(low))
-        || lookupByBase.get(low)
-        || lookupByBase.get(stripExt(low))
-        || null;
+
+      const candidates = [];
+      const low = clean.replace(/^\.\//, '').toLowerCase();
+      candidates.push(low, stripExt(low));
+
+      // Strip leading `wiki/` or `<rootFolderBase>/` when links are written from parent vault root
+      const strippedWiki = low.replace(/^wiki\//, '');
+      if (strippedWiki !== low) candidates.push(strippedWiki, stripExt(strippedWiki));
+      if (rootFolderBase && low.startsWith(rootFolderBase + '/')) {
+        const strippedRoot = low.slice(rootFolderBase.length + 1);
+        candidates.push(strippedRoot, stripExt(strippedRoot));
+      }
+
+      // Relative path resolution from current document
+      if (fromPath && (clean.startsWith('./') || clean.startsWith('../'))) {
+        const rel = resolveRelativePath(fromPath, clean);
+        if (!rel.escapedRoot && rel.joined) {
+          const rl = rel.joined.toLowerCase();
+          candidates.push(rl, stripExt(rl));
+        }
+      }
+
+      let id = null;
+      for (const c of candidates) {
+        if (lookupByPath.has(c)) { id = lookupByPath.get(c); break; }
+      }
+      if (!id) {
+        const bn = basename(strippedWiki);
+        id = lookupByBase.get(bn) || lookupByBase.get(stripExt(bn)) || null;
+      }
       return { id, clean, section };
     }
 
@@ -722,22 +777,38 @@
     const brokenMap = new Map();
     let totalWikilinks = 0;
 
+    function addEdge(fromNode, targetId, isEmbed = false) {
+      if (!targetId || targetId === fromNode.id) return;
+      const key = `${fromNode.id}-->${targetId}`;
+      if (!edgeMap.has(key)) {
+        edgeMap.set(key, { source: fromNode.id, target: targetId, count: 1, isEmbed });
+      } else {
+        edgeMap.get(key).count++;
+      }
+      fromNode.outSet.add(targetId);
+      nodeById.get(targetId).inSet.add(fromNode.id);
+    }
+
     for (const node of nodes) {
       if (node.type !== 'md') continue;
       // Strip fenced code blocks before extracting links
       const stripped = node.content.replace(/```[\s\S]*?```/g, '');
+
+      // 3a. Obsidian-style [[wikilinks]] and ![[embeds]]
       const re = /(!)?\[\[([^\]]+)\]\]/g;
       let m;
       while ((m = re.exec(stripped)) !== null) {
         totalWikilinks++;
         const isEmbed = Boolean(m[1]);
         const rawInner = m[2];
-        const { id: resolvedId, clean } = resolveTarget(rawInner);
+        const { id: resolvedId, clean } = resolveTarget(rawInner, node.path);
         if (!clean) continue;
 
         let targetId = resolvedId;
         if (!targetId) {
-          // Ignore image embeds that simply aren't in assets? Still mark as broken so lint sees it
+          // Non-markdown vault files (e.g. .canvas, .pdf, .hwpx) shouldn't pollute broken-note lint
+          const cExt = extOf(clean);
+          if (cExt && cExt !== '.md' && !IMAGE_EXTS.has(cExt)) continue;
           const bId = `broken::${clean}`;
           if (!brokenMap.has(bId)) {
             const bNode = {
@@ -752,16 +823,24 @@
           }
           targetId = bId;
         }
-        if (targetId === node.id) continue;
+        addEdge(node, targetId, isEmbed);
+      }
 
-        const key = `${node.id}-->${targetId}`;
-        if (!edgeMap.has(key)) {
-          edgeMap.set(key, { source: node.id, target: targetId, count: 1, isEmbed });
-        } else {
-          edgeMap.get(key).count++;
+      // 3b. Standard Markdown internal links [text](path.md)
+      const mdRe = /(?<!!)\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+      let mm;
+      while ((mm = mdRe.exec(stripped)) !== null) {
+        const href = mm[2].trim();
+        if (/^(https?:|mailto:|tel:|#)/i.test(href)) continue;
+        let decodedHref = href;
+        try { decodedHref = decodeURIComponent(href); } catch (_) {}
+        const pathOnly = decodedHref.split('#')[0];
+        if (!pathOnly.toLowerCase().endsWith('.md')) continue;
+        const { id: resolvedId } = resolveTarget(decodedHref, node.path);
+        if (resolvedId) {
+          totalWikilinks++;
+          addEdge(node, resolvedId, false);
         }
-        node.outSet.add(targetId);
-        nodeById.get(targetId).inSet.add(node.id);
       }
     }
 
@@ -902,10 +981,56 @@
   }
 
   // Markdown + Wikilink + Image renderer
-  function renderMarkdown(mdText) {
-    const lines = norm(mdText).replace(/\r\n/g, '\n').split('\n');
+  function renderMarkdown(mdText, currentPath = '') {
+    let rawMd = normText(mdText).replace(/\r\n/g, '\n');
     const out = [];
+
+    // Optional YAML frontmatter block
+    const fmMatch = rawMd.match(/^---\n([\s\S]*?)\n---\n?/);
+    if (fmMatch) {
+      const fmLines = fmMatch[1].split('\n').map(l => l.trim()).filter(Boolean);
+      const pills = [];
+      for (const fl of fmLines) {
+        const kv = fl.match(/^([A-Za-z0-9_-]+):\s*(.+)$/);
+        if (kv) {
+          const val = kv[2].replace(/^["']|["']$/g, '').trim();
+          pills.push(`<span class="kpi-chip" style="font-size:11.5px;"><span>${escapeHtml(kv[1])}</span>${escapeHtml(val)}</span>`);
+        }
+      }
+      if (pills.length) {
+        out.push(`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">${pills.join('')}</div>`);
+      }
+      rawMd = rawMd.slice(fmMatch[0].length);
+    }
+
+    const lines = rawMd.split('\n');
     let i = 0;
+
+    function splitTableCells(rowStr) {
+      let s = rowStr.trim();
+      if (s.startsWith('|')) s = s.slice(1);
+      if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+      const cells = [];
+      let cur = '';
+      let inCode = false;
+      for (let idx = 0; idx < s.length; idx++) {
+        const ch = s[idx];
+        if (ch === '`') {
+          inCode = !inCode;
+          cur += ch;
+        } else if (!inCode && ch === '\\' && idx + 1 < s.length && s[idx + 1] === '|') {
+          cur += '\\|';
+          idx++;
+        } else if (!inCode && ch === '|') {
+          cells.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      cells.push(cur.trim());
+      return cells;
+    }
 
     function renderInline(str) {
       const placeholders = [];
@@ -921,13 +1046,13 @@
       str = str.replace(/!\[\[([^\]]+)\]\]/g, (_, inner) => {
         let target = inner.trim();
         let width = '';
-        const pIdx = target.indexOf('|');
-        if (pIdx !== -1) {
-          const rhs = target.slice(pIdx + 1).trim();
-          target = target.slice(0, pIdx).trim();
+        const pm = target.match(/^(.*?)\\?\|(.*)$/s);
+        if (pm) {
+          target = pm[1].trim();
+          const rhs = pm[2].trim();
           if (/^\d+$/.test(rhs)) width = ` style="max-width:${rhs}px;"`;
         }
-        const { id } = state.resolveTarget(target);
+        const { id } = state.resolveTarget(target, currentPath);
         const targetNode = id ? state.nodeById.get(id) : null;
         if (targetNode && targetNode.type === 'image' && targetNode.imgUrl) {
           return hold(`<img class="wiki-img" src="${escapeAttr(targetNode.imgUrl)}" alt="${escapeAttr(targetNode.label)}"${width} />`);
@@ -938,33 +1063,45 @@
       // Standard markdown images ![alt](url)
       str = str.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => {
         const cleanUrl = url.trim();
-        const { id } = state.resolveTarget(cleanUrl);
+        const { id } = state.resolveTarget(cleanUrl, currentPath);
         const targetNode = id ? state.nodeById.get(id) : null;
         const src = (targetNode && targetNode.imgUrl) ? targetNode.imgUrl : cleanUrl;
         return hold(`<img class="wiki-img" src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" />`);
       });
 
-      // Wikilinks [[target#section|alias]]
+      // Wikilinks [[target#section|alias]] and table-escaped [[target\|alias]]
       str = str.replace(/\[\[([^\]]+)\]\]/g, (_, inner) => {
-        let targetPart = inner.trim();
-        let alias = '';
-        const pIdx = targetPart.indexOf('|');
-        if (pIdx !== -1) {
-          alias = targetPart.slice(pIdx + 1).trim();
-          targetPart = targetPart.slice(0, pIdx).trim();
-        }
-        const { id, clean, section } = state.resolveTarget(targetPart);
-        const display = alias || (section ? `${clean} › ${section}` : clean);
+        const pm = inner.trim().match(/^(.*?)\\?\|(.*)$/s);
+        const targetPart = pm ? pm[1].trim() : inner.trim();
+        const alias = pm ? pm[2].trim() : '';
+        const { id, clean, section } = state.resolveTarget(targetPart, currentPath);
+        const display = alias || (section ? `${basename(clean)} › ${section}` : basename(clean));
         if (id && state.nodeById.has(id) && state.nodeById.get(id).type !== 'broken') {
           return hold(`<a class="wikilink" href="#" data-target="${escapeAttr(id)}" data-section="${escapeAttr(section)}">${escapeHtml(display)}</a>`);
+        }
+        const cExt = extOf(clean);
+        if (cExt && cExt !== '.md' && !IMAGE_EXTS.has(cExt)) {
+          return hold(`<span class="wikilink" style="background:var(--surface-2);color:var(--ink-muted);border-color:var(--border);cursor:default;" title="${escapeAttr(clean)}">📎 ${escapeHtml(display)}</span>`);
         }
         return hold(`<span class="wikilink broken" data-target="${escapeAttr('broken::' + clean)}">${escapeHtml(display)} (미생성)</span>`);
       });
 
-      // Standard links [text](url)
-      str = str.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, (_, text, url) =>
-        hold(`<a href="${escapeAttr(url)}" target="_blank" rel="noopener">${escapeHtml(text)}</a>`)
-      );
+      // Standard links [text](url or relative.md)
+      str = str.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_, text, url) => {
+        if (/^https?:\/\//i.test(url)) {
+          return hold(`<a href="${escapeAttr(url)}" target="_blank" rel="noopener">${escapeHtml(text)}</a>`);
+        }
+        let decodedUrl = url;
+        try { decodedUrl = decodeURIComponent(url); } catch (_) {}
+        const { id, section } = state.resolveTarget(decodedUrl, currentPath);
+        if (id && state.nodeById.has(id) && state.nodeById.get(id).type !== 'broken') {
+          return hold(`<a class="wikilink" href="#" data-target="${escapeAttr(id)}" data-section="${escapeAttr(section)}">${escapeHtml(text)}</a>`);
+        }
+        return hold(`<span class="wikilink" style="background:var(--surface-2);color:var(--ink-muted);border-color:var(--border);cursor:default;" title="${escapeAttr(decodedUrl)}">📄 ${escapeHtml(text)}</span>`);
+      });
+
+      // Unescape remaining table-escaped pipes \|
+      str = str.replace(/\\\|/g, '|');
 
       // Escape remaining HTML
       str = escapeHtml(str);
@@ -1028,12 +1165,11 @@
           tbl.push(lines[i].trim());
           i++;
         }
-        const splitRow = (r) => r.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
-        const header = splitRow(tbl[0]);
+        const header = splitTableCells(tbl[0]);
         let startRow = 1;
         const aligns = header.map(() => 'left');
-        if (tbl.length >= 2 && splitRow(tbl[1]).every(c => /^:?-+:?$/.test(c))) {
-          splitRow(tbl[1]).forEach((c, idx) => {
+        if (tbl.length >= 2 && splitTableCells(tbl[1]).every(c => /^:?-+:?$/.test(c))) {
+          splitTableCells(tbl[1]).forEach((c, idx) => {
             if (c.startsWith(':') && c.endsWith(':')) aligns[idx] = 'center';
             else if (c.endsWith(':')) aligns[idx] = 'right';
           });
@@ -1043,7 +1179,7 @@
           `<th style="text-align:${aligns[idx] || 'left'}">${renderInline(c)}</th>`
         ).join('') + '</tr></thead><tbody>';
         for (let r = startRow; r < tbl.length; r++) {
-          const cells = splitRow(tbl[r]);
+          const cells = splitTableCells(tbl[r]);
           html += '<tr>' + header.map((_, idx) =>
             `<td style="text-align:${aligns[idx] || 'left'}">${renderInline(cells[idx] || '')}</td>`
           ).join('') + '</tr>';
@@ -1138,7 +1274,7 @@
       } else {
         bodyEl.style.display = '';
         rawEl.style.display = 'none';
-        bodyEl.innerHTML = renderMarkdown(node.content);
+        bodyEl.innerHTML = renderMarkdown(node.content, node.path);
       }
     }
 
@@ -1304,7 +1440,7 @@
     }
     const w = Math.max(160, maxX - minX);
     const h = Math.max(160, maxY - minY);
-    const scale = Math.min(1.35, Math.max(0.32, Math.min((rect.width - 60) / w, (rect.height - 90) / h)));
+    const scale = Math.min(1.35, Math.max(0.15, Math.min((rect.width - 60) / w, (rect.height - 90) / h)));
     const cx = (minX + maxX) / 2;
     const cy = (minY + maxY) / 2;
     state.cam.k = scale;
@@ -1415,8 +1551,15 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Label
-      if (state.showLabels && (state.cam.k > 0.45 || isSelected || isHovered || n.r > 12)) {
+      // Label (adaptive density for large vaults so 70+ node graphs stay clean)
+      const isLargeVault = visNodes.length > 30;
+      const isSelectedNeighbor = state.selectedId && (state.adj.get(state.selectedId)?.has(n.id));
+      const showThisLabel = state.showLabels && (
+        isSelected || isHovered || (focusId && isNeighbor) ||
+        (!isLargeVault && (state.cam.k > 0.42 || n.r > 12)) ||
+        (isLargeVault && (state.cam.k > 0.72 || isSelectedNeighbor || n.group === 'hub' || n.r > 15))
+      );
+      if (showThisLabel) {
         const fontSize = Math.max(10.5, Math.min(13, 11.5 / Math.sqrt(Math.max(0.5, state.cam.k)) * Math.min(1.1, state.cam.k + 0.25)));
         ctx.font = `${isSelected || isHovered || n.group === 'hub' ? '700' : '600'} ${fontSize}px "Pretendard Variable", -apple-system, sans-serif`;
         ctx.textAlign = 'center';
@@ -1551,7 +1694,7 @@
     const sx = e.clientX - rect.left - rect.width / 2;
     const sy = e.clientY - rect.top - rect.height / 2;
     const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    const newK = Math.min(3.5, Math.max(0.25, state.cam.k * factor));
+    const newK = Math.min(3.5, Math.max(0.14, state.cam.k * factor));
     const ratio = newK / state.cam.k;
     state.cam.x = sx - (sx - state.cam.x) * ratio;
     state.cam.y = sy - (sy - state.cam.y) * ratio;
