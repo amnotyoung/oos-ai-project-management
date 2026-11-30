@@ -199,7 +199,7 @@
   .gf-btn.active { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
 
   .graph-legend {
-    position: absolute; bottom: 12px; left: 12px; max-width: calc(100% - 220px);
+    position: absolute; bottom: 12px; left: 12px; max-width: calc(100% - 300px);
     background: rgba(255,255,255,0.92); border: 1px solid var(--border);
     border-radius: 6px; padding: 5px 9px; font-size: 11px; color: var(--ink-muted);
     display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
@@ -449,27 +449,19 @@
 
   <section class="graph-pane" id="graph-pane">
     <canvas id="graph-canvas"></canvas>
-    <div class="graph-filters" id="graph-filters">
-      <button type="button" class="gf-btn active" data-filter="all">전체</button>
-      <button type="button" class="gf-btn" data-filter="hub">허브·점검</button>
-      <button type="button" class="gf-btn" data-filter="risk">리스크·과제</button>
-      <button type="button" class="gf-btn" data-filter="core">관리문서</button>
-      <button type="button" class="gf-btn" data-filter="source">원천(sources)</button>
-      <button type="button" class="gf-btn" data-filter="orphan">고립(Orphan)</button>
-      <button type="button" class="gf-btn" data-filter="broken">깨진 링크</button>
-    </div>
+    <div class="graph-filters" id="graph-filters"></div>
 
-    <div class="graph-legend">
-      <span class="legend-item"><span class="dot" style="background:#A1B61C;"></span>허브·점검</span>
-      <span class="legend-item"><span class="dot" style="background:#E25D34;"></span>리스크·과제</span>
-      <span class="legend-item"><span class="dot" style="background:#101D14;"></span>관리문서</span>
-      <span class="legend-item"><span class="dot" style="background:#4E6774;"></span>원천(sources)</span>
-      <span class="legend-item"><span class="dot" style="background:#2C6796;"></span>이미지</span>
-      <span class="legend-item"><span class="dot" style="background:#C94A22; border:1px dashed #fff;"></span>깨진 링크</span>
-    </div>
+    <div class="graph-legend" id="graph-legend"></div>
 
     <div class="graph-controls">
       <div class="gc-row">
+        <select id="color-mode-select" class="gc-btn" title="노드 색상 분류 기준" style="padding:3px 6px;border:1px solid var(--border);background:#fff;">
+          <option value="auto">색상: 자동</option>
+          <option value="obsidian">색상: Obsidian 설정</option>
+          <option value="prefix">색상: 접두사별</option>
+          <option value="folder">색상: 폴더별</option>
+          <option value="role">색상: 역할별</option>
+        </select>
         <button type="button" class="gc-btn active" id="toggle-arrows" title="링크 방향 화살표">화살표</button>
         <button type="button" class="gc-btn active" id="toggle-labels" title="노드 이름 표시">라벨</button>
         <button type="button" class="gc-btn active" id="toggle-images" title="첨부 이미지 노드 표시">이미지</button>
@@ -521,7 +513,7 @@
   'use strict';
 
   const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg']);
-  const GROUP_COLORS = {
+  const ROLE_COLORS = {
     hub: '#A1B61C',
     risk: '#E25D34',
     core: '#101D14',
@@ -529,7 +521,7 @@
     image: '#2C6796',
     broken: '#C94A22',
   };
-  const GROUP_LABELS = {
+  const ROLE_LABELS = {
     hub: '허브 · 점검',
     risk: '리스크 · 과제',
     core: '핵심 관리문서',
@@ -537,6 +529,10 @@
     image: '첨부 이미지',
     broken: '깨진 링크 (미생성)',
   };
+  const AUTO_PALETTE = [
+    '#2E8B57', '#3B7DD8', '#E8833A', '#9358C7', '#C0392B',
+    '#0E8A9B', '#B89B1E', '#C44D82', '#566D7E', '#6E8B3D',
+  ];
 
   // App state
   const state = {
@@ -547,6 +543,13 @@
     watchTimer: null,
     lastSignature: '',
     objectUrls: [],
+    obsidianGraphConfig: null,
+
+    // Dynamic color groups
+    colorMode: 'auto',      // 'auto' | 'obsidian' | 'prefix' | 'folder' | 'role'
+    resolvedColorMode: 'role',
+    groupMeta: new Map(),   // groupId -> { id, label, color }
+    groupOrder: [],
 
     // Parsed wiki model
     nodes: [],        // { id, path, label, group, type:'md'|'image'|'broken', content, imgUrl, out:[], in:[], x, y, vx, vy, r }
@@ -575,6 +578,252 @@
     movedDuringDrag: false,
     alpha: 1,
   };
+
+  function groupColor(gid) {
+    return state.groupMeta.get(gid)?.color || ROLE_COLORS[gid] || '#101D14';
+  }
+  function groupLabel(gid) {
+    return state.groupMeta.get(gid)?.label || ROLE_LABELS[gid] || gid;
+  }
+  function rgbIntToHex(rgb) {
+    const n = Number(rgb) || 0;
+    return '#' + ((n & 0xFFFFFF) >>> 0).toString(16).padStart(6, '0');
+  }
+  function matchesObsidianQuery(node, query) {
+    if (!query || node.type !== 'md') return false;
+    const clauses = String(query).split(/\s+OR\s+/i).map(s => s.trim()).filter(Boolean);
+    const lowPath = node.path.toLowerCase();
+    const lowBase = basename(lowPath);
+    const lowContent = (node.content || '').toLowerCase();
+    return clauses.some(rawClause => {
+      const c = rawClause.replace(/^["']|["']$/g, '').trim();
+      const cl = c.toLowerCase();
+      if (cl.startsWith('file:')) {
+        const needle = cl.slice(5).replace(/^["']|["']$/g, '').trim();
+        return needle && lowBase.includes(needle);
+      }
+      if (cl.startsWith('path:')) {
+        const needle = cl.slice(5).replace(/^["']|["']$/g, '').trim();
+        return needle && lowPath.includes(needle);
+      }
+      if (cl.startsWith('tag:')) {
+        const needle = cl.slice(4).replace(/^#/, '').trim();
+        return needle && (lowContent.includes('#' + needle) || lowContent.includes(`"${needle}"`));
+      }
+      return cl && (lowPath.includes(cl) || lowContent.includes(cl));
+    });
+  }
+  function labelFromObsidianQuery(query) {
+    const parts = String(query || '').split(/\s+OR\s+/i).map(s =>
+      s.trim().replace(/^(?:file|path|tag):/i, '').replace(/^["']|["']$/g, '').replace(/_+$/, '')
+    ).filter(Boolean);
+    if (!parts.length) return '그룹';
+    if (parts.length <= 2) return parts.join(' · ');
+    return `${parts[0]} · ${parts[1]} 외 ${parts.length - 2}`;
+  }
+  function extractPrefix(stem) {
+    const m = stem.match(/^([^_\-\s]+)[_\-]/);
+    return m ? m[1] : null;
+  }
+  function topFolderOf(path) {
+    return path.includes('/') ? path.split('/')[0] : '';
+  }
+
+  function applyColorScheme() {
+    const mdNodes = state.nodes.filter(n => n.type === 'md');
+    const obsGroups = (state.obsidianGraphConfig && Array.isArray(state.obsidianGraphConfig.colorGroups))
+      ? state.obsidianGraphConfig.colorGroups.filter(g => g && g.query && g.color && typeof g.color.rgb === 'number')
+      : [];
+
+    // Decide effective mode when set to 'auto'
+    let mode = state.colorMode;
+    if (mode === 'obsidian' && !obsGroups.length) mode = 'auto';
+
+    if (mode === 'auto') {
+      const obsMatched = obsGroups.length
+        ? mdNodes.filter(n => obsGroups.some(g => matchesObsidianQuery(n, g.query))).length
+        : 0;
+      if (obsGroups.length && obsMatched >= Math.max(2, mdNodes.length * 0.25)) {
+        mode = 'obsidian';
+      } else {
+        const roleNonCore = mdNodes.filter(n => classifyNode(n.path, 'md') !== 'core').length;
+        const folderCounts = new Map();
+        for (const n of mdNodes) {
+          const f = topFolderOf(n.path);
+          if (f) folderCounts.set(f, (folderCounts.get(f) || 0) + 1);
+        }
+        const folderCovered = Array.from(folderCounts.values()).reduce((a, b) => a + b, 0);
+
+        const prefCounts = new Map();
+        for (const n of mdNodes) {
+          const p = extractPrefix(n.label);
+          if (p) prefCounts.set(p, (prefCounts.get(p) || 0) + 1);
+        }
+        const multiPrefs = Array.from(prefCounts.entries()).filter(([, c]) => c >= 2);
+        const prefCovered = multiPrefs.reduce((a, [, c]) => a + c, 0);
+
+        if (folderCounts.size >= 3 && folderCovered >= mdNodes.length * 0.45) {
+          mode = 'folder';
+        } else if (roleNonCore >= Math.max(2, mdNodes.length * 0.25) && roleNonCore <= mdNodes.length * 0.92) {
+          mode = 'role';
+        } else if (multiPrefs.length >= 2 && prefCovered >= mdNodes.length * 0.4) {
+          mode = 'prefix';
+        } else if (folderCounts.size >= 2 && folderCovered >= mdNodes.length * 0.3) {
+          mode = 'folder';
+        } else {
+          mode = 'role';
+        }
+      }
+    }
+
+    state.resolvedColorMode = mode;
+    const meta = new Map();
+    const order = [];
+    const registerGroup = (id, label, color) => {
+      if (!meta.has(id)) {
+        meta.set(id, { id, label, color });
+        order.push(id);
+      }
+    };
+
+    if (mode === 'obsidian' && obsGroups.length) {
+      obsGroups.forEach((g, idx) => {
+        registerGroup(`obs_${idx}`, labelFromObsidianQuery(g.query), rgbIntToHex(g.color.rgb));
+      });
+      registerGroup('other', '기타 문서', '#4A5A50');
+      for (const n of state.nodes) {
+        if (n.type !== 'md') { n.group = n.type; continue; }
+        let matched = 'other';
+        for (let idx = 0; idx < obsGroups.length; idx++) {
+          if (matchesObsidianQuery(n, obsGroups[idx].query)) { matched = `obs_${idx}`; break; }
+        }
+        n.group = matched;
+      }
+    } else if (mode === 'folder') {
+      const counts = new Map();
+      for (const n of mdNodes) {
+        const f = topFolderOf(n.path) || '_root';
+        counts.set(f, (counts.get(f) || 0) + 1);
+      }
+      const sorted = Array.from(counts.entries()).sort((a, b) => {
+        if (a[0] === '_root') return -1;
+        if (b[0] === '_root') return 1;
+        return b[1] - a[1];
+      });
+      const topFolders = sorted.slice(0, 9);
+      const topSet = new Set(topFolders.map(([k]) => k));
+      let palIdx = 0;
+      for (const [f] of topFolders) {
+        const color = f === '_root' ? '#A1B61C'
+          : f.toLowerCase().includes('issue') || f.toLowerCase().includes('risk') ? '#E25D34'
+          : f.toLowerCase().includes('source') ? '#4E6774'
+          : AUTO_PALETTE[palIdx++ % AUTO_PALETTE.length];
+        registerGroup(`dir_${f}`, f === '_root' ? '루트 (허브)' : `${f}/`, color);
+      }
+      if (sorted.length > topFolders.length) registerGroup('dir_other', '기타 폴더', '#64748B');
+      for (const n of state.nodes) {
+        if (n.type !== 'md') { n.group = n.type; continue; }
+        const f = topFolderOf(n.path) || '_root';
+        n.group = topSet.has(f) ? `dir_${f}` : 'dir_other';
+      }
+    } else if (mode === 'prefix') {
+      const counts = new Map();
+      for (const n of mdNodes) {
+        const low = n.label.toLowerCase();
+        if (low === 'index' || low === 'readme' || low === 'log') continue;
+        const p = extractPrefix(n.label);
+        if (p) counts.set(p, (counts.get(p) || 0) + 1);
+      }
+      const sorted = Array.from(counts.entries()).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]);
+      const topPrefs = sorted.slice(0, 9);
+      const topSet = new Set(topPrefs.map(([k]) => k));
+      registerGroup('pref_hub', '허브 · 이력', '#A1B61C');
+      topPrefs.forEach(([p], idx) => {
+        const color = p === '문서' ? '#C0392B' : AUTO_PALETTE[idx % AUTO_PALETTE.length];
+        registerGroup(`pref_${p}`, p, color);
+      });
+      registerGroup('pref_other', '기타 문서', '#4A5A50');
+      for (const n of state.nodes) {
+        if (n.type !== 'md') { n.group = n.type; continue; }
+        const low = n.label.toLowerCase();
+        if (low === 'index' || low === 'readme' || low === 'log') {
+          n.group = 'pref_hub';
+        } else {
+          const p = extractPrefix(n.label);
+          n.group = (p && topSet.has(p)) ? `pref_${p}` : 'pref_other';
+        }
+      }
+    } else {
+      for (const id of ['hub', 'risk', 'core', 'source']) {
+        registerGroup(id, ROLE_LABELS[id], ROLE_COLORS[id]);
+      }
+      for (const n of state.nodes) {
+        n.group = classifyNode(n.path, n.type);
+      }
+    }
+
+    registerGroup('image', ROLE_LABELS.image, ROLE_COLORS.image);
+    registerGroup('broken', ROLE_LABELS.broken, ROLE_COLORS.broken);
+
+    state.groupMeta = meta;
+    state.groupOrder = order;
+    if (state.filter !== 'all' && state.filter !== 'orphan' && state.filter !== 'broken' && !meta.has(state.filter)) {
+      state.filter = 'all';
+    }
+
+    // Update color-mode select option label for Auto
+    const sel = $('color-mode-select');
+    if (sel) {
+      const modeNames = { obsidian: 'Obsidian', folder: '폴더', prefix: '접두사', role: '역할' };
+      sel.options[0].textContent = `색상: 자동(${modeNames[mode] || mode})`;
+      sel.options[1].disabled = !obsGroups.length;
+      sel.value = state.colorMode;
+    }
+
+    renderFilterBar();
+    renderLegend();
+    renderSidebar();
+  }
+
+  function renderFilterBar() {
+    const bar = $('graph-filters');
+    const present = new Set(state.nodes.filter(n => n.type === 'md').map(n => n.group));
+    const btns = [`<button type="button" class="gf-btn${state.filter === 'all' ? ' active' : ''}" data-filter="all">전체</button>`];
+    for (const gid of state.groupOrder) {
+      if (gid === 'image' || gid === 'broken' || !present.has(gid)) continue;
+      const g = state.groupMeta.get(gid);
+      const act = state.filter === gid ? ' active' : '';
+      btns.push(`<button type="button" class="gf-btn${act}" data-filter="${escapeAttr(gid)}"><span class="dot" style="display:inline-block;margin-right:5px;background:${g.color};"></span>${escapeHtml(g.label)}</button>`);
+    }
+    if (state.orphanCount > 0) {
+      btns.push(`<button type="button" class="gf-btn${state.filter === 'orphan' ? ' active' : ''}" data-filter="orphan">고립(${state.orphanCount})</button>`);
+    }
+    if (state.brokenCount > 0) {
+      btns.push(`<button type="button" class="gf-btn${state.filter === 'broken' ? ' active' : ''}" data-filter="broken">깨진 링크(${state.brokenCount})</button>`);
+    }
+    bar.innerHTML = btns.join('');
+    bar.querySelectorAll('.gf-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.dataset.filter;
+        renderFilterBar();
+        fitCamera();
+      });
+    });
+  }
+
+  function renderLegend() {
+    const leg = $('graph-legend');
+    const present = new Set(state.nodes.map(n => n.group));
+    const items = [];
+    for (const gid of state.groupOrder) {
+      if (!present.has(gid)) continue;
+      if (gid === 'image' && !state.showImages) continue;
+      const g = state.groupMeta.get(gid);
+      const extra = gid === 'broken' ? ' border:1px dashed #fff;' : '';
+      items.push(`<span class="legend-item"><span class="dot" style="background:${g.color};${extra}"></span>${escapeHtml(g.label)}</span>`);
+    }
+    leg.innerHTML = items.join('');
+  }
 
   // DOM refs
   const $ = (id) => document.getElementById(id);
@@ -883,17 +1132,19 @@
     state.resolveTarget = resolveTarget;
     state.alpha = prevPos.size ? 0.55 : 1.0;
 
-    // Pick default selected note
+    // Pick default selected note (index -> README -> highest degree md)
     if (!state.selectedId || !nodeById.has(state.selectedId)) {
-      const idxNode = nodes.find(n => n.type === 'md' && stripExt(basename(n.path)).toLowerCase() === 'index')
-        || nodes.find(n => n.type === 'md')
+      const mdOnly = nodes.filter(n => n.type === 'md');
+      const idxNode = mdOnly.find(n => stripExt(basename(n.path)).toLowerCase() === 'index')
+        || mdOnly.find(n => stripExt(basename(n.path)).toLowerCase() === 'readme')
+        || mdOnly.slice().sort((a, b) => (b.out.length + b.in.length) - (a.out.length + a.in.length))[0]
         || nodes[0] || null;
       state.selectedId = idxNode ? idxNode.id : null;
     }
 
     updateTopStatus();
     renderKPIs();
-    renderSidebar();
+    applyColorScheme();
     renderReader();
     if (!prevPos.size) {
       // Pre-settle cleanly so initial view has clear spacing and no label crowding
@@ -940,13 +1191,13 @@
 
   function renderSidebar() {
     const q = state.searchQuery.trim();
-    const groupsOrder = ['hub', 'risk', 'core', 'source', 'broken'];
+    const groupsOrder = state.groupOrder.filter(g => g !== 'image');
     const htmlParts = [];
 
     for (const g of groupsOrder) {
       const items = state.nodes.filter(n => n.group === g && matchesSearch(n, q));
       if (!items.length) continue;
-      htmlParts.push(`<div class="nav-group-title"><span>${GROUP_LABELS[g]}</span><span>${items.length}</span></div>`);
+      htmlParts.push(`<div class="nav-group-title"><span>${escapeHtml(groupLabel(g))}</span><span>${items.length}</span></div>`);
       for (const n of items) {
         const deg = n.out.length + n.in.length;
         const isOrphan = n.type === 'md' && deg === 0;
@@ -954,7 +1205,7 @@
         htmlParts.push(`
           <button type="button" class="nav-item${active}" data-id="${escapeAttr(n.id)}" title="${escapeAttr(n.path)}">
             <span class="nav-item-label">
-              <span class="dot" style="background:${GROUP_COLORS[n.group]};"></span>
+              <span class="dot" style="background:${groupColor(n.group)};"></span>
               <span class="nav-item-text">${escapeHtml(n.label)}</span>
             </span>
             <span class="deg-badge${isOrphan ? ' orphan' : ''}">${isOrphan ? '고립' : deg}</span>
@@ -1300,7 +1551,7 @@
     const outNodes = node.out.map(id => state.nodeById.get(id)).filter(Boolean);
     const inNodes = node.in.map(id => state.nodeById.get(id)).filter(Boolean);
     const chipHtml = (arr) => arr.length
-      ? `<div class="conn-chips">${arr.map(n => `<button type="button" class="conn-chip${n.type === 'broken' ? ' broken' : ''}" data-id="${escapeAttr(n.id)}"><span class="dot" style="display:inline-block;margin-right:5px;background:${GROUP_COLORS[n.group]};"></span>${escapeHtml(n.label)}</button>`).join('')}</div>`
+      ? `<div class="conn-chips">${arr.map(n => `<button type="button" class="conn-chip${n.type === 'broken' ? ' broken' : ''}" data-id="${escapeAttr(n.id)}"><span class="dot" style="display:inline-block;margin-right:5px;background:${groupColor(n.group)};"></span>${escapeHtml(n.label)}</button>`).join('')}</div>`
       : `<div class="conn-empty">없음</div>`;
 
     connEl.innerHTML = `
@@ -1538,7 +1789,7 @@
       // Node circle
       ctx.beginPath();
       ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-      ctx.fillStyle = GROUP_COLORS[n.group] || '#101D14';
+      ctx.fillStyle = groupColor(n.group);
       ctx.fill();
 
       ctx.lineWidth = isSelected ? 2.6 : 1.5;
@@ -1647,7 +1898,7 @@
     if (hit) {
       tooltip.innerHTML = `
         <div class="tt-title">${escapeHtml(hit.label)}</div>
-        <div class="tt-meta">${GROUP_LABELS[hit.group]} · 나가는 링크 ${hit.out.length} · 백링크 ${hit.in.length}</div>
+        <div class="tt-meta">${escapeHtml(groupLabel(hit.group))} · 나가는 링크 ${hit.out.length} · 백링크 ${hit.in.length}</div>
       `;
       tooltip.style.display = 'block';
       tooltip.style.left = Math.min(rect.width - 260, Math.max(10, sx + 14)) + 'px';
@@ -1706,6 +1957,8 @@
     stopAutoWatch();
     state.dirHandle = null;
     state.mode = 'sample';
+    state.obsidianGraphConfig = null;
+    state.colorMode = 'auto';
     revokeObjectUrls();
 
     // Try live fetch from manifest.json when served via http(s)
@@ -1777,6 +2030,17 @@
     return { handle: rootHandle, name: rootHandle.name };
   }
 
+  async function readObsidianGraphConfig(handle) {
+    try {
+      const obsDir = await handle.getDirectoryHandle('.obsidian');
+      const gf = await obsDir.getFileHandle('graph.json');
+      const file = await gf.getFile();
+      return JSON.parse(await file.text());
+    } catch (_) {
+      return null;
+    }
+  }
+
   async function loadFromDirectoryHandle(handle, displayName, silentIfUnchanged = false) {
     const entries = await readDirectoryHandle(handle);
     entries.sort((a, b) => a.path.localeCompare(b.path));
@@ -1788,21 +2052,26 @@
     const images = new Map();
     revokeObjectUrls();
 
-    await Promise.all(entries.map(async (e) => {
-      if (e.ext === '.md') {
-        docs.set(e.path, await e.file.text());
-      } else if (IMAGE_EXTS.has(e.ext)) {
-        const url = URL.createObjectURL(e.file);
-        state.objectUrls.push(url);
-        images.set(e.path, url);
-      }
-    }));
+    const [obsCfg] = await Promise.all([
+      readObsidianGraphConfig(handle),
+      ...entries.map(async (e) => {
+        if (e.ext === '.md') {
+          docs.set(e.path, await e.file.text());
+        } else if (IMAGE_EXTS.has(e.ext)) {
+          const url = URL.createObjectURL(e.file);
+          state.objectUrls.push(url);
+          images.set(e.path, url);
+        }
+      }),
+    ]);
 
     if (docs.size === 0) {
       showToast('선택한 폴더에 Markdown(.md) 위키 문서가 없습니다.');
       return false;
     }
 
+    state.obsidianGraphConfig = obsCfg;
+    if (!silentIfUnchanged) state.colorMode = 'auto';
     state.mode = 'local';
     buildGraphModel(docs, images, displayName);
     const now = new Date().toTimeString().slice(0, 8);
@@ -1814,7 +2083,14 @@
   async function loadFromFileList(fileList) {
     stopAutoWatch();
     state.dirHandle = null;
-    const rawFiles = Array.from(fileList).filter(f => {
+    const allFiles = Array.from(fileList);
+    let obsCfg = null;
+    const graphJsonFile = allFiles.find(f => norm(f.webkitRelativePath || f.name).endsWith('/.obsidian/graph.json'));
+    if (graphJsonFile) {
+      try { obsCfg = JSON.parse(await graphJsonFile.text()); } catch (_) {}
+    }
+
+    const rawFiles = allFiles.filter(f => {
       const p = norm(f.webkitRelativePath || f.name);
       if (p.split('/').some(seg => seg.startsWith('.') || seg === 'node_modules')) return false;
       const ext = extOf(f.name);
@@ -1854,6 +2130,8 @@
       showToast('선택한 폴더에서 .md 위키 문서를 찾지 못했습니다.');
       return;
     }
+    state.obsidianGraphConfig = obsCfg;
+    state.colorMode = 'auto';
     state.mode = 'local';
     buildGraphModel(docs, images, displayName);
     showToast(`로컬 위키 불러옴 · ${docs.size}개 문서 (갱신 시 폴더를 다시 선택하세요)`);
@@ -1942,14 +2220,12 @@
     });
   });
 
-  // Filters
-  document.querySelectorAll('#graph-filters .gf-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#graph-filters .gf-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      state.filter = btn.dataset.filter;
-      fitCamera();
-    });
+  // Color mode selector
+  $('color-mode-select').addEventListener('change', (e) => {
+    state.colorMode = e.target.value;
+    state.filter = 'all';
+    applyColorScheme();
+    renderReader();
   });
 
   // Graph controls
@@ -1964,6 +2240,7 @@
   $('toggle-images').addEventListener('click', (e) => {
     state.showImages = !state.showImages;
     e.currentTarget.classList.toggle('active', state.showImages);
+    renderLegend();
     fitCamera();
   });
   $('zoom-in').addEventListener('click', () => { state.cam.k = Math.min(3.5, state.cam.k * 1.22); });
