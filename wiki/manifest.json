@@ -1,0 +1,91 @@
+{
+  "name": "sample_project/wiki",
+  "baseUrl": "../sample_project/wiki",
+  "files": [
+    {
+      "path": "action-items.md",
+      "type": "md",
+      "size": 3097
+    },
+    {
+      "path": "budget.md",
+      "type": "md",
+      "size": 2518
+    },
+    {
+      "path": "decisions.md",
+      "type": "md",
+      "size": 1981
+    },
+    {
+      "path": "index.md",
+      "type": "md",
+      "size": 2394
+    },
+    {
+      "path": "lint-report-2026-12-03.md",
+      "type": "md",
+      "size": 1854
+    },
+    {
+      "path": "log.md",
+      "type": "md",
+      "size": 1690
+    },
+    {
+      "path": "project-overview.md",
+      "type": "md",
+      "size": 2204
+    },
+    {
+      "path": "risks-issues.md",
+      "type": "md",
+      "size": 4837
+    },
+    {
+      "path": "stakeholders.md",
+      "type": "md",
+      "size": 869
+    },
+    {
+      "path": "wbs-schedule.md",
+      "type": "md",
+      "size": 2285
+    },
+    {
+      "path": "sources/20250509_동남아시아1팀_사업계획변경_협아일1780.md",
+      "type": "md",
+      "size": 868
+    },
+    {
+      "path": "sources/20250709_집행계획안_요약.md",
+      "type": "md",
+      "size": 792
+    },
+    {
+      "path": "sources/20251222_베트남_점검보고_협아일5498.md",
+      "type": "md",
+      "size": 763
+    },
+    {
+      "path": "sources/20261129_현장조정회의_Tiro_및_KOICA의견.md",
+      "type": "md",
+      "size": 3019
+    },
+    {
+      "path": "sources/KOICA_현행규정_및_PRINCE2.md",
+      "type": "md",
+      "size": 1457
+    },
+    {
+      "path": "sources/출장_현장사진_논_이앙작업.md",
+      "type": "md",
+      "size": 824
+    },
+    {
+      "path": "sources/assets/field-visit-rice-paddy.png",
+      "type": "image",
+      "size": 574542
+    }
+  ]
+}

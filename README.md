@@ -10,6 +10,7 @@
 ## 바로 보기 (GitHub Pages)
 
 - **강의 웹 슬라이드 (시연 영상·작업물 뷰어 연동):** https://amnotyoung.github.io/oos-ai-project-management/slides/
+- **LLM Wiki 지식 그래프 & 탐색기 (옵시디언 없이 브라우저 탐색 · 내 `wiki/` 폴더 실시간 연결):** https://amnotyoung.github.io/oos-ai-project-management/wiki/
 - **시연별 실제 작업물 뷰어 (V1~V5):** https://amnotyoung.github.io/oos-ai-project-management/sample_project/instructor_guide/시연별_작업물_뷰어.html
 
 ---
@@ -33,7 +34,7 @@
 ```text
 5대 원천 수집 (Aside · kordoc · koica-reg-mcp · Tiro)
   └─▶ raw/ (불변 원본 적재)
-        └─▶ wiki/ (LLM Wiki 지속 컴파일 · Obsidian 지식 그래프 · 교차 lint)
+        └─▶ wiki/ (LLM Wiki 지속 컴파일 · 웹 지식 그래프 · 교차 lint)
               └─▶ outputs/ (근거 기반 결재본문 · 붙임 상세보고서 HWPX 생성·검증)
 ```
 
@@ -44,6 +45,7 @@
 | 경로 | 설명 |
 | :--- | :--- |
 | [`slides/`](slides/index.html) | 인터랙티브 HTML 강의 슬라이드, 스타일시트 및 V1~V5 시연 영상 |
+| [`wiki/`](wiki/index.html) | 옵시디언 설치 없이 쓰는 웹 LLM Wiki 지식 그래프 & 탐색기 (로컬 `wiki/` 폴더 실시간 연결·자동 갱신 지원) |
 | [`01_강의계획서_및_상세교안.md`](01_강의계획서_및_상세교안.md) | 3시간(180분) 상세 교안, 학습 목표 및 모듈별 진행 구성 |
 | [`02_수강생_사전설치_가이드.md`](02_수강생_사전설치_가이드.md) | AI 에이전트(Claude Code · Codex · Antigravity · 웹 AI)용 자동 환경 세팅 지침 |
 | [`03_슬라이드_구성안.md`](03_슬라이드_구성안.md) | 슬라이드별 기획·메시지·시각화 구성안 |
