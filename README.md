@@ -4,6 +4,7 @@
 > 발표: 김우영 (KOICA 인공지능전환⋅정보화팀 · `kwy@koica.go.kr`)
 
 [![Web Slides](https://img.shields.io/badge/웹_슬라이드_바로보기-GitHub_Pages-0f766e?style=for-the-badge)](https://amnotyoung.github.io/oos-ai-project-management/slides/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
 ---
 
@@ -61,3 +62,10 @@
 - **비공개 스킬 제외 안내:** 강의 중 별도 배포되는 `05_koica-approval-draft_스킬.zip`은 외부 공개 저장소 재배포 금지 항목이므로 본 공개 저장소에서 제외되었습니다. 수강생에게는 별도 교육 채널을 통해 배포됩니다.
 - **실습 데이터 출처:** `sample_project/raw/` 내 사업 개요(IATI `KR-GOV-051-2025010100151`), KOICA 현행 규정 조문(ALIO), 공개 결재 HWP 3건은 모두 공개 자료이며, 현장협의 회의록(`2026-12-03_현장협의_Tiro요약.md`)은 교차 점검(`lint`) 시연을 위해 구성된 실습용 시뮬레이션 문서입니다.
 - **규정 검증 안내:** `koica-reg-mcp`는 비공식 참조 도구이며, 최종 공문·결재 작성 시에는 ALIO 공식 원문을 확인해야 합니다.
+
+---
+
+## 라이선스
+
+본 저장소의 코드 및 강의자료는 [MIT License](LICENSE)를 따릅니다. (`Copyright (c) 2026 김우영 (Wooyoung Kim)`)  
+단, `sample_project/raw/` 등에 포함된 외부 공개 데이터(IATI, ALIO 현행 규정, `open.go.kr` 공개 원문)는 각 원출처의 이용 조건을 따릅니다.
