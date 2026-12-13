@@ -1028,3 +1028,115 @@ button[aria-pressed="true"] {
   .toc-target, .video-badge { display: none; }
   #controls, #notes-drawer, #video-modal, #overview-modal { display: none !important; }
 }
+
+/* ───────── 연출 (갱신한 any-branding 규칙 시험판) ───────── */
+
+/* 섹션 구분: forest 전면 + 전체 시간 가운데 지금 위치 */
+.slide[data-layout="section"] {
+  background: var(--any-forest);
+  color: var(--any-ivory);
+}
+.slide[data-layout="section"] .content { justify-content: flex-end; padding-bottom: 28px; }
+.slide[data-layout="section"] h1 {
+  font-size: 76px;
+  line-height: 1.16;
+  max-width: 1040px;
+  text-wrap: balance;
+  padding-left: 0;
+  border-left: 0;
+  margin-bottom: 72px;
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 480ms ease-out 120ms, transform 640ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
+}
+.slide[data-layout="section"].active h1 { opacity: 1; transform: none; }
+.slide[data-layout="section"] footer { color: var(--any-muted-on-dark); }
+.section-track {
+  display: flex;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.section-track li {
+  flex: var(--w) 1 0;
+  min-width: 140px;
+  padding-top: 14px;
+  border-top: 4px solid rgba(243, 237, 225, 0.22);
+  color: var(--any-muted-on-dark);
+  font-size: var(--text-caption);
+  line-height: 1.3;
+  white-space: nowrap;
+  position: relative;
+}
+.section-track li.on { color: var(--any-ivory); font-weight: 600; }
+.section-track li.on::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -4px;
+  height: 4px;
+  width: 0;
+  background: var(--any-lime);
+  transition: width 900ms cubic-bezier(0.22, 1, 0.36, 1) 420ms;
+}
+.slide[data-layout="section"].active .section-track li.on::before { width: 100%; }
+
+/* 도식의 선: 흐르는 방향으로 그려지고, 화살촉이 뒤따른다 */
+.diagram .draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 420ms cubic-bezier(0.4, 0, 0.2, 1) calc(var(--d, 0) * 90ms + 140ms);
+}
+.diagram .head {
+  opacity: 0;
+  transition: opacity 140ms linear calc(var(--d, 5) * 90ms + 420ms);
+}
+.slide.active .diagram .draw { stroke-dashoffset: 0; }
+.slide.active .diagram .head { opacity: 1; }
+.slide.active .diagram [data-step]:not(.revealed) .draw { stroke-dashoffset: 1; transition: none; }
+.slide.active .diagram [data-step]:not(.revealed) .head { opacity: 0; transition: none; }
+
+/* 계속 도는 과정(ingest · lint) */
+.diagram .loop { stroke-dasharray: 10 8; animation: any-loop 1100ms linear infinite; }
+@keyframes any-loop { to { stroke-dashoffset: -18; } }
+
+/* 다음 내용이 나오면 물러나는 쪽 */
+[data-dim] { transition: opacity 420ms ease-out; }
+[data-dim].dimmed { opacity: 0.28; }
+
+/* 차례로 놓이는 묶음 */
+.diagram .rise {
+  opacity: 0;
+  transform: translateX(-18px);
+  transition: opacity 320ms ease-out calc(var(--i, 0) * 150ms + 80ms), transform 420ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 150ms + 80ms);
+}
+.slide.active .diagram .rise { opacity: 1; transform: none; }
+
+/* 문서 토큰: 칸 → raw/(뒤섞임) → LLM Wiki(정렬) */
+.diagram .tok {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 820ms cubic-bezier(0.5, 0, 0.2, 1);
+}
+.slide[data-at="1"] .diagram .tok { transform: translate(var(--x1), var(--y1)) rotate(var(--r1)); }
+.slide[data-at="2"] .diagram .tok,
+.slide[data-at="3"] .diagram .tok { transform: translate(var(--x2), var(--y2)); }
+.diagram .tok:nth-of-type(2n) { transition-delay: 70ms; }
+.diagram .tok:nth-of-type(3n) { transition-delay: 140ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .diagram .loop { animation: none; stroke-dasharray: none; }
+}
+@media print {
+  .diagram .loop { animation: none; stroke-dasharray: none; }
+  .diagram .draw, .diagram .head, .diagram .rise, .diagram .tok, .slide[data-layout="section"] h1 { transition: none !important; }
+  .slide[data-layout="section"] h1 { opacity: 1; transform: none; }
+  .section-track li.on::before { width: 100%; transition: none; }
+}
+@media screen and (max-width: 760px), screen and (orientation: portrait) {
+  .slide[data-layout="section"] h1 { font-size: 40px; margin-bottom: 36px; opacity: 1; transform: none; }
+  .section-track { flex-wrap: wrap; }
+  .section-track li { flex: 1 1 40%; white-space: normal; }
+  .diagram .loop { animation: none; }
+}
