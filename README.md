@@ -6,6 +6,12 @@
 [![Web Slides](https://img.shields.io/badge/웹_슬라이드_바로보기-GitHub_Pages-0f766e?style=for-the-badge)](https://amnotyoung.github.io/oos-ai-project-management/slides/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
+## 수강생용 자료
+
+- [강의 슬라이드 PDF 다운로드](https://raw.githubusercontent.com/amnotyoung/oos-ai-project-management/main/%EC%9D%98%EB%A2%B0%EB%B6%80%EC%84%9C_%EC%A0%9C%EC%B6%9C%EC%9A%A9/02_%EA%B0%95%EC%9D%98%EC%8A%AC%EB%9D%BC%EC%9D%B4%EB%93%9C_%EC%9D%B8%EC%87%84%EB%B0%B0%ED%8F%AC%EC%9A%A9.pdf)
+- [수강생 실습 패키지 ZIP 다운로드](https://raw.githubusercontent.com/amnotyoung/oos-ai-project-management/main/%EC%88%98%EA%B0%95%EC%83%9D_%EB%B0%B0%ED%8F%AC%EC%9A%A9_%EC%8B%A4%EC%8A%B5%ED%8C%A8%ED%82%A4%EC%A7%80.zip) — 압축을 풀고 실습 폴더를 열어 시작하세요.
+- [수강생 사전설치 가이드 PDF 다운로드](https://raw.githubusercontent.com/amnotyoung/oos-ai-project-management/main/%EC%9D%98%EB%A2%B0%EB%B6%80%EC%84%9C_%EC%A0%9C%EC%B6%9C%EC%9A%A9/03_%EC%88%98%EA%B0%95%EC%83%9D_%EC%82%AC%EC%A0%84%EC%84%A4%EC%B9%98_%EA%B0%80%EC%9D%B4%EB%93%9C.pdf)
+
 ---
 
 ## 바로 보기 (GitHub Pages)
@@ -51,7 +57,7 @@
 | [`02_수강생_사전설치_가이드.md`](02_수강생_사전설치_가이드.md) | AI 에이전트(Claude Code · Codex · Antigravity · 웹 AI)용 자동 환경 세팅 지침 |
 | [`03_슬라이드_구성안.md`](03_슬라이드_구성안.md) | 슬라이드별 기획·메시지·시각화 구성안 |
 | [`04_시연_영상_제작계획.md`](04_시연_영상_제작계획.md) | 시연 영상(V1~V5) 시나리오 및 제작 계획 |
-| [`sample_project/`](sample_project/README.md) | 실습·시연용 샘플 사업 폴더(`raw/` → `wiki/` → `outputs/`) 및 작업물 뷰어 |
+| [`sample_project/`](sample_project/README.md) | 강의 시연과 실습 결과 비교에 쓰는 예제 프로젝트. 완성된 위키·보고서와 작업물 뷰어 포함 |
 | [`수강생_배포용_실습패키지.zip`](수강생_배포용_실습패키지.zip) | 수강생 실습 시작용 압축 패키지 (`AGENTS.md`, `raw/` 6건, `incoming_for_step2/`, 사전설치 가이드) |
 | [`의뢰부서_제출용/`](의뢰부서_제출용/) | 단일 HTML 슬라이드(영상 내장), 인쇄용 PDF 슬라이드, 사전설치 가이드(PDF/MD), 실습패키지 ZIP |
 
